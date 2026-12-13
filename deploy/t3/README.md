@@ -43,8 +43,8 @@ LibreChat grants `ADMIN` to the **first** registered user on an empty
 database; later users get `USER`. Provisioning order on a fresh deploy:
 
 1. Deploy with `ALLOW_REGISTRATION=true` (loopback/HAProxy not yet public, or do it fast).
-2. Register `admin@chat.xaigrok.ir` → ADMIN.
-3. Register `armin@chat.xaigrok.ir` → USER.
+2. Register `admin@chat.local` → ADMIN.
+3. Register `arminonline71@gmail.com` → USER.
 4. Verify roles: `docker exec versochat-mongodb mongosh LibreChat --quiet --eval 'db.users.find({}, {email:1, role:1}).forEach(printjson)'`
 5. Set `ALLOW_REGISTRATION=false` in server `.env`, recreate api:
    `docker compose -f docker-compose.t3.yml up -d api`
