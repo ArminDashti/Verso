@@ -5,6 +5,13 @@ version: 1.3.19
 
 cache: true
 
+# No Redis in the lean t3 stack (in-memory cache fallback); do not let
+# the default Redis readiness check report NOT_READY forever.
+server:
+  readiness:
+    checks:
+      redis: false
+
 interface:
   customWelcome: "Welcome to VersoChat!"
 
