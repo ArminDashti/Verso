@@ -30,6 +30,9 @@ services:
       - HOST=0.0.0.0
       - PORT=3080
       - TRUST_PROXY=1
+      # Exactly one api replica; lets the scheduler/events reconcilers
+      # arm on the in-memory store instead of refusing to start.
+      - SCHEDULES_SINGLE_PROCESS=true
       - MONGO_URI=mongodb://mongodb:27017/LibreChat
       - SEARCH=false
       - LIBRECHAT_TEMP_CREDENTIALS_PATH=/app/data/.env.temp
