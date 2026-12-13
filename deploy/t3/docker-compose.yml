@@ -53,7 +53,9 @@ services:
 
   mongodb:
     container_name: versochat-mongodb
-    image: docker.io/library/mongo:8.0.20
+    # ECR public mirror of Docker Hub library/mongo: docker.io returns
+    # 403 from t3 (verified 2026-12-13), the mirror is the same image.
+    image: public.ecr.aws/docker/library/mongo:8.0.20
     restart: unless-stopped
     mem_limit: 640m
     # Runs as root in-container (entrypoint drops to mongodb user);

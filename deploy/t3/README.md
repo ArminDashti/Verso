@@ -9,7 +9,7 @@ removed Open WebUI ("Mentis") deployment.
 | Item | Value |
 |---|---|
 | Compose file (server) | `/cloud-admin/docker/versochat/docker-compose.t3.yml` |
-| Services | `versochat` (api, prebuilt `librechat-dev` image), `versochat-mongodb` (`mongo:8.0.20`) |
+| Services | `versochat` (api, prebuilt `librechat-dev` image), `versochat-mongodb` (`mongo:8.0.20` via ECR public mirror — docker.io returns 403 from t3) |
 | Omitted | RAG (`rag_api`+`pgvector`), Meilisearch (`SEARCH=false`), admin-panel, image build |
 | Public path | Cloudflare → HAProxy `:443` → `versochat:3080` |
 | t3-net address | `172.23.0.111` (aliases `versochat`, `chat`); registered in `t3-boot-stack.sh` |
