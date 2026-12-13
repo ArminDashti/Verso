@@ -20,6 +20,12 @@ endpoints:
     - name: "opencode-go"
       apiKey: "${OPENCODE_GO_API_KEY}"
       baseURL: "https://opencode.ai/inference/go/openai/v1"
+      # OpenCode Go rejects requests without a session header
+      # (400 MissingSessionID). Per-conversation when LibreChat sends a
+      # conversationId; the "versochat-" prefix keeps the header valid
+      # (non-empty) on a brand-new conversation.
+      headers:
+        x-opencode-session: "versochat-{{LIBRECHAT_BODY_CONVERSATIONID}}"
       models:
         default: ["deepseek-v4.1-flash"]
         fetch: false

@@ -14,7 +14,7 @@ removed Open WebUI ("Mentis") deployment.
 | Public path | Cloudflare → HAProxy `:443` → `versochat:3080` |
 | t3-net address | `172.23.0.111` (aliases `versochat`, `chat`); registered in `t3-boot-stack.sh` |
 | Loopback | `127.0.0.1:3081→3080` for health checks / local admin API |
-| Model endpoint | OpenCode Go, OpenAI-compatible: `https://opencode.ai/inference/go/openai/v1`, default model `deepseek-v4.1-flash` ("DeepSeek V4.1 Flash 1017", chat-completions). Key in server `.env` as `OPENCODE_GO_API_KEY`, referenced from `librechat.yaml` — never commit it. |
+| Model endpoint | OpenCode Go, OpenAI-compatible: `https://opencode.ai/inference/go/openai/v1`, default model `deepseek-v4.1-flash` ("DeepSeek V4.1 Flash 1017", chat-completions). Key in server `.env` as `OPENCODE_GO_API_KEY`, referenced from `librechat.yaml` — never commit it. OpenCode Go also requires an `x-opencode-session` header; `librechat.yaml` sends `versochat-{{LIBRECHAT_BODY_CONVERSATIONID}}` (per-conversation, always non-empty). |
 | Data | Bind dirs under the compose dir: `data-node/` (MongoDB), `data/` (app data + `.env.temp`), `uploads/`, `logs/` — all owned by `cloud-admin` |
 | Config | `librechat.yaml` (this dir → server compose dir), `.env` (server-only, `chmod 600`) |
 
