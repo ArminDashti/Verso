@@ -1,0 +1,79 @@
+# VersoChat (LibreChat) — t3 deployment
+# Server: t3-new (2.144.27.124), deployed at /cloud-admin/docker/versochat/
+# Public: https://chat.xaigrok.ir via HAProxy (t3-net 172.23.0.111)
+#
+# Lean stack for the 4 vCPU / 3.8 GiB host: api + mongodb only.
+# RAG (rag_api + pgvector), Meilisearch (SEARCH=false) and the admin
+# panel are intentionally omitted. Uses the upstream prebuilt image,
+# so nothing is built on the server.
+#
+# Run: docker compose -f docker-compose.t3.yml up -d
+
+name: versochat
+
+services:
+  api:
+    container_name: versochat
+    image: registry.librechat.ai/librechat-ai/librechat-dev:latest
+    restart: unless-stopped
+    mem_limit: 1280m
+    stop_grace_period: 75s
+    # cloud-admin uid:gid on t3-new
+    user: "1000:1000"
+    ports:
+      # Loopback only: health checks / local admin. Public traffic
+      # arrives via HAProxy over t3-net.
+      - "127.0.0.1:3081:3080"
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - TRUST_PROXY=1
+      - MONGO_URI=mongodb://mongodb:27017/LibreChat
+      - SEARCH=false
+      - LIBRECHAT_TEMP_CREDENTIALS_PATH=/app/data/.env.temp
+      - NO_PROXY=localhost,127.0.0.1,::1,mongodb,versochat-mongodb
+      - no_proxy=localhost,127.0.0.1,::1,mongodb,versochat-mongodb
+    volumes:
+      - ./.env:/app/.env
+      - ./librechat.yaml:/app/librechat.yaml:ro
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+      - ./data:/app/data
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      versochat-net:
+        aliases: [api]
+      t3-net:
+        ipv4_address: 172.23.0.111
+        aliases: [versochat, chat]
+
+  mongodb:
+    container_name: versochat-mongodb
+    image: docker.io/library/mongo:8.0.20
+    restart: unless-stopped
+    mem_limit: 640m
+    # Runs as root in-container (entrypoint drops to mongodb user);
+    # the bind-mounted data dir stays owned by cloud-admin.
+    volumes:
+      - ./data-node:/data/db
+    command: ["mongod", "--noauth", "--wiredTigerCacheSizeGB", "0.25"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      versochat-net:
+        aliases: [mongodb]
+
+networks:
+  versochat-net:
+    name: versochat-net
+    internal: true
+  t3-net:
+    name: t3-net
+    external: true

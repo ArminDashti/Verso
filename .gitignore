@@ -84,6 +84,9 @@ librechat.yml
 my.secrets
 !**/.env.example
 !**/.env.test.example
+# VersoChat deployment configs (no secrets; .env itself stays ignored)
+!deploy/t3/librechat.yaml
+!deploy/t3/.env.example
 cache.json
 api/data/
 owner.yml
