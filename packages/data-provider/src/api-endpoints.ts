@@ -1,3 +1,4 @@
+import type { AdminUserListParams, AdminUserSearchParams } from './types/admin';
 import type { StartupConfigContext } from './config';
 import type { DeadLetterParams } from './types/dead';
 import type * as t from './types';
@@ -774,6 +775,18 @@ export const updateRemoteAgentsPermissions = (roleName: string) =>
 
 export const updateMarketplacePermissions = (roleName: string) =>
   `${getRole(roleName)}/marketplace`;
+
+/* Admin: users & role membership */
+export const adminUsers = (params: AdminUserListParams = {}) =>
+  `${BASE_URL}/api/admin/users${buildQuery(params)}`;
+export const adminUserSearch = (params: AdminUserSearchParams) =>
+  `${BASE_URL}/api/admin/users/search${buildQuery(params)}`;
+export const adminUser = (userId: string) =>
+  `${BASE_URL}/api/admin/users/${encodeURIComponent(userId)}`;
+export const adminRoleMembers = (roleName: string) =>
+  `${adminRoles()}/${encodeURIComponent(roleName)}/members`;
+export const adminRoleMember = (roleName: string, userId: string) =>
+  `${adminRoleMembers(roleName)}/${encodeURIComponent(userId)}`;
 export const updateSkillPermissions = (roleName: string) => `${getRole(roleName)}/skills`;
 
 /* Conversation Tags */

@@ -43,6 +43,11 @@ const loadSkillsView = () =>
     Component: m.default,
   }));
 
+const loadAdminView = () =>
+  importWithRecovery(() => import('./Admin')).then((m) => ({
+    Component: m.default,
+  }));
+
 const loadWorkspace = () =>
   importWithRecovery(() => import('~/components/Workspace/Workspace')).then((m) => ({
     Component: m.default,
@@ -280,6 +285,10 @@ export const router = createBrowserRouter(
                 {
                   path: 'skills',
                   lazy: loadSkillsView,
+                },
+                {
+                  path: 'admin',
+                  lazy: loadAdminView,
                 },
                 {
                   path: 'insights',

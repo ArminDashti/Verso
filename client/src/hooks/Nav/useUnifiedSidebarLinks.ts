@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useAtomValue } from 'jotai';
 import { useRecoilValue } from 'recoil';
-import { BarChart3, MessagesSquare } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { BarChart3, MessagesSquare, ShieldCheck } from 'lucide-react';
 import { useUserKeyQuery } from 'librechat-data-provider/react-query';
-import { getConfigDefaults, getEndpointField } from 'librechat-data-provider';
+import { SystemRoles, getConfigDefaults, getEndpointField } from 'librechat-data-provider';
 import type { TEndpointsConfig } from 'librechat-data-provider';
 import type { NavLink } from '~/common';
 import {
@@ -115,6 +115,18 @@ export default function useUnifiedSidebarLinks() {
         ]
       : [conversationLink];
 
+    const adminLink: NavLink | null =
+      user?.role === SystemRoles.ADMIN
+        ? {
+            title: 'com_ui_admin_panel',
+            label: '',
+            icon: ShieldCheck,
+            id: 'admin',
+            navigates: true,
+            onClick: () => navigate('/admin'),
+          }
+        : null;
+
     /** An answer that grants nothing, or a 403 or 404, removes the section; any other failed
      *  lookup keeps it, and Insights itself offers the retry. */
     const status = (insightsAccessError as { response?: { status?: number } } | null)?.response
@@ -123,7 +135,7 @@ export default function useUnifiedSidebarLinks() {
       !isInsightsAccessLoading &&
       (isInsightsAccessError ? status === 403 || status === 404 : insightsAccess?.access !== true);
     if (!insightsFeatureEnabled || refused) {
-      return [...leading, ...sideNavLinks];
+      return [...leading, ...(adminLink ? [adminLink] : []), ...sideNavLinks];
     }
 
     const insightsLink: NavLink = {
@@ -138,9 +150,11 @@ export default function useUnifiedSidebarLinks() {
     const nextLinks = [...sideNavLinks];
     nextLinks.splice(mcpIndex >= 0 ? mcpIndex + 1 : nextLinks.length, 0, insightsLink);
 
-    return [...leading, ...nextLinks];
+    return [...leading, ...nextLinks, ...(adminLink ? [adminLink] : [])];
   }, [
     canUseProjects,
+    user?.role,
+    navigate,
     insightsAccess?.access,
     insightsFeatureEnabled,
     isInsightsAccessLoading,

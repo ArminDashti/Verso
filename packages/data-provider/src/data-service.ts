@@ -127,6 +127,7 @@ import * as m from './types/mutations';
 import * as ag from './types/agents';
 import * as q from './types/queries';
 import * as sk from './types/skills';
+import * as adm from './types/admin';
 import * as f from './types/files';
 import * as config from './config';
 import request from './request';
@@ -2250,6 +2251,37 @@ export function listRoles(): Promise<q.ListRolesResponse> {
 
 export function getRole(roleName: string): Promise<r.TRole> {
   return request.get(endpoints.getRole(roleName));
+}
+
+/* Admin: users & role membership */
+export function listAdminUsers(
+  params: adm.AdminUserListParams = {},
+): Promise<adm.AdminUserListResponse> {
+  return request.get(endpoints.adminUsers(params));
+}
+
+export function searchAdminUsers(
+  params: adm.AdminUserSearchParams,
+): Promise<adm.AdminUserSearchResponse> {
+  return request.get(endpoints.adminUserSearch(params));
+}
+
+export function deleteAdminUser(userId: string): Promise<{ message: string }> {
+  return request.delete(endpoints.adminUser(userId));
+}
+
+export function addAdminRoleMember(
+  roleName: string,
+  userId: string,
+): Promise<{ success: boolean }> {
+  return request.post(endpoints.adminRoleMembers(roleName), { userId });
+}
+
+export function removeAdminRoleMember(
+  roleName: string,
+  userId: string,
+): Promise<{ success: boolean }> {
+  return request.delete(endpoints.adminRoleMember(roleName, userId));
 }
 
 export function updatePromptPermissions(
