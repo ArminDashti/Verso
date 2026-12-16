@@ -769,7 +769,7 @@ describe.each(['standalone', 'replica set'])('signed Discord ingress on %s', (to
             {
               type: 1,
               components: [
-                { type: 2, style: 5, label: 'Link with LibreChat', url: expect.any(String) },
+                { type: 2, style: 5, label: 'Link with Verso', url: expect.any(String) },
               ],
             },
           ],

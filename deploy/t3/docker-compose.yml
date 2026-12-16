@@ -1,4 +1,4 @@
-# VersoChat (LibreChat) — t3 deployment
+# Verso (LibreChat) — t3 deployment
 # Server: t3-new (2.144.27.124), deployed at /cloud-admin/docker/versochat/
 # Public: https://chat.xaigrok.ir via HAProxy (t3-net 172.23.0.111)
 #

@@ -84,7 +84,7 @@ function OwnedLink({
   api,
   accountLabel,
   agentLabel,
-  appTitle = 'LibreChat',
+  appTitle = 'Verso',
   principalKey,
   ticket: suppliedTicket,
   expiredDiscord = false,

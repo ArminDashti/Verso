@@ -224,7 +224,7 @@ describe.each(['standalone', 'replica set'])(
         replaced: true as const,
       };
       const expectedLink =
-        'Open the conversation in LibreChat: <https://chat.test/c/' + receipt.conversationId + '>';
+        'Open the conversation in Verso: <https://chat.test/c/' + receipt.conversationId + '>';
       ask.authorize.mockResolvedValue(owner);
       ask.generation.start.mockResolvedValue(replacedReceipt);
       ask.generation.answer.mockResolvedValue({ content: expectedLink });

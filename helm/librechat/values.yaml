@@ -315,7 +315,7 @@ channelGateway:
     # Defaults to image.tag, which must explicitly select a release containing Channels.
     tag: ""
     pullPolicy: IfNotPresent
-  # Defaults to librechat.configEnv.APP_TITLE or LibreChat. Set explicitly when
+  # Defaults to librechat.configEnv.APP_TITLE or Verso. Set explicitly when
   # the application title comes from a Secret or global.librechat.env, or exceeds
   # the gateway limit (40 UTF-16 characters, no <, >, | or control characters).
   appTitle: ""

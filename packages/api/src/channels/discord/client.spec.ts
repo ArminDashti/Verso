@@ -677,7 +677,7 @@ it('parses a real-shaped Discord v10 global command listing containing nullable 
       type: 1,
       name: 'link',
       name_localizations: null,
-      description: 'Connect your LibreChat account to this channel',
+      description: 'Connect your Verso account to this channel',
       description_localizations: null,
       dm_permission: false,
       contexts: [0],

@@ -107,7 +107,7 @@ export class SharedGatewayApp {
                     text:
                       route.kind === 'retired_thread'
                         ? 'This thread’s agent connection is no longer available. Start a new thread after an administrator updates the connection.'
-                        : 'No agent is configured for this Slack conversation. Ask your LibreChat administrator to connect an agent.',
+                        : 'No agent is configured for this Slack conversation. Ask your Verso administrator to connect an agent.',
                   },
                   signal,
                 );

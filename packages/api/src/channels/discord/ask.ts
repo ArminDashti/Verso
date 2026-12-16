@@ -120,13 +120,13 @@ export function discordAskAnswer(
       throw new RangeError('Discord continuation URL exceeds the message limit');
     return reserved + prefix.length + link.length <= 2000 ? prefix + link : link;
   };
-  if (cutoff === 'input') return { content: footerFor('Respond in LibreChat: ') };
+  if (cutoff === 'input') return { content: footerFor('Respond in Verso: ') };
   const escaped = answer.replace(/@/g, '@\u200b');
   const tooLarge = escaped.length > 2000 && Buffer.byteLength(escaped) > attachmentLimit;
   let note = '';
-  if (cutoff === 'artifact') note = 'View file or image in LibreChat: ';
-  else if (cutoff) note = 'Open the conversation in LibreChat: ';
-  else if (tooLarge) note = 'Read full answer in LibreChat: ';
+  if (cutoff === 'artifact') note = 'View file or image in Verso: ';
+  else if (cutoff) note = 'Open the conversation in Verso: ';
+  else if (tooLarge) note = 'Read full answer in Verso: ';
   const separator = escaped && note ? '\n\n' : '';
   const linkFooter = note ? footerFor(note, separator ? separator.length + 1 : 0) : '';
   const available = 2000 - linkFooter.length - separator.length;

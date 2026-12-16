@@ -4,8 +4,8 @@ import { channelSnowflakeSchema } from 'librechat-data-provider';
 import type { DiscordCommandOwnership, DiscordRegistration } from 'librechat-data-provider';
 
 export const manifest = {
-  ask: 'Ask the connected LibreChat agent a question',
-  link: 'Connect your LibreChat account to this channel',
+  ask: 'Ask the connected Verso agent a question',
+  link: 'Connect your Verso account to this channel',
   status: 'Check your connection to this channel',
 } as const;
 export type CommandName = keyof typeof manifest;

@@ -493,7 +493,7 @@ describe('actor-bound review handling', () => {
     );
     expect(String(slack.mock.calls[0][0])).toContain('chat.postEphemeral');
     const payload = new URLSearchParams(String(slack.mock.calls[0][1]?.body));
-    expect(payload.get('blocks')).toContain('Review in LibreChat');
+    expect(payload.get('blocks')).toContain('Review in Verso');
   });
 });
 

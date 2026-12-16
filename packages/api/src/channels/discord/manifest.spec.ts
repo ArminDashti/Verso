@@ -72,7 +72,7 @@ it('normalizes nullable Discord v10 fields across real-shaped command listings w
       type: 1,
       name: 'link',
       name_localizations: null,
-      description: 'Connect your LibreChat account to this channel',
+      description: 'Connect your Verso account to this channel',
       description_localizations: {},
       dm_permission: false,
       contexts: [0],

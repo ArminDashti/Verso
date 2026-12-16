@@ -138,7 +138,7 @@ for (const viewport of [
       await page.goto(appURL(baseURL, 'channels/link') + '#' + ticket);
       await expect(
         page.getByText(
-          '@sam_01 in Example Guild / #support is asking to link your LibreChat account Sam Owner.',
+          '@sam_01 in Example Guild / #support is asking to link your Verso account Sam Owner.',
         ),
       ).toBeVisible();
       await expect(

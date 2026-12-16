@@ -60,7 +60,7 @@ async function main(): Promise<void> {
       });
       const relay = new Histogram({
         name: 'channel_gateway_discord_relay_seconds',
-        help: 'Time to relay a Discord interaction to LibreChat and receive its acknowledgement',
+        help: 'Time to relay a Discord interaction to Verso and receive its acknowledgement',
         buckets: [0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1, 1.5, 2, 3],
         registers: [registry],
       });

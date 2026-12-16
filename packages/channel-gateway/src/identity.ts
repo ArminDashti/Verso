@@ -230,7 +230,7 @@ export class IdentityFlow {
       await this.notify(
         channelId,
         actorId,
-        'Connect your LibreChat account to use this bot.',
+        'Connect your Verso account to use this bot.',
         bundle,
         {
           label: 'Link account',

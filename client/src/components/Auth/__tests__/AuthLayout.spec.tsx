@@ -297,14 +297,14 @@ describe('AuthLayout stability', () => {
     expect(fallback.parentElement).toHaveClass('h-10');
   });
 
-  test('defaults blank appTitle to LibreChat and never mounts an unsafe configured logo', () => {
+  test('defaults blank appTitle to Verso and never mounts an unsafe configured logo', () => {
     const { container } = setup({
       pathname: '/login',
       appTitle: '   ',
       interfaceConfig: { logo: { url: 'javascript:alert(1)' } },
     });
 
-    const logo = screen.getByRole('img', { name: /LibreChat Logo/i });
+    const logo = screen.getByRole('img', { name: /Verso Logo/i });
     expect(container.querySelectorAll('img')).toHaveLength(1);
     expect(logo).toHaveAttribute('src', 'assets/logo.svg');
   });

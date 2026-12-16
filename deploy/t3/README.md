@@ -1,6 +1,6 @@
-# VersoChat on t3 — deployment notes
+# Verso on t3 — deployment notes
 
-VersoChat is this LibreChat checkout, customized for Armin's t3 server
+Verso is this LibreChat checkout, customized for Armin's t3 server
 (`t3-new`, 2.144.27.124) at **https://chat.xaigrok.ir**. It replaces the
 removed Open WebUI ("Mentis") deployment.
 

@@ -286,7 +286,7 @@ try {
       (
         overrides['channelGateway.appTitle'] ||
         overrides['librechat.configEnv.APP_TITLE'] ||
-        'LibreChat'
+        'Verso'
       ).trim(),
     );
     const runtime = loadConfig({

@@ -184,7 +184,7 @@ describe('private identity linking', () => {
       .mockResolvedValueOnce(json({ ok: true, value: null }))
       .mockResolvedValueOnce(json({ ok: true, value: ticket }));
     await flow.prompt('C1', 'U1', bundle);
-    expect(posted(slack).get('text')).toContain('Connect your LibreChat account');
+    expect(posted(slack).get('text')).toContain('Connect your Verso account');
     expect(backend.mock.calls.map(([url]) => String(url))).toEqual([
       `${config.LIBRECHAT_INTERNAL_URL}/api/channels/service/binding/identity/U1`,
       `${config.LIBRECHAT_INTERNAL_URL}/api/channels/service/binding/identity/U1/ticket`,
@@ -295,7 +295,7 @@ test('an unavailable prior identity issues a fresh private ticket without replay
     'U1',
     'ticket',
   ]);
-  expect(posted(slack).get('text')).toContain('Connect your LibreChat account');
+  expect(posted(slack).get('text')).toContain('Connect your Verso account');
   expect(posted(slack).get('user')).toBe('U1');
 });
 

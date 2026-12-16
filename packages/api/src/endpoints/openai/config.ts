@@ -267,8 +267,8 @@ export function getOpenAIConfig(
     defaultHeaders = Object.assign(
       {
         'HTTP-Referer': 'https://librechat.ai',
-        'X-Title': 'LibreChat',
-        'X-OpenRouter-Title': 'LibreChat',
+        'X-Title': 'Verso',
+        'X-OpenRouter-Title': 'Verso',
         'X-OpenRouter-Categories': 'general-chat,personal-agent,programming-app',
       },
       headers,

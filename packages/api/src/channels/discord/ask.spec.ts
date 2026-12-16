@@ -62,12 +62,12 @@ describe('Discord answer projection', () => {
     'publishes only the link for a pending %s',
     (detail) => {
       expect(discordAskAnswer(detail, continuation, 'input')).toEqual({
-        content: 'Respond in LibreChat: <' + continuation.href + '>',
+        content: 'Respond in Verso: <' + continuation.href + '>',
       });
     },
   );
   it('delivers a continuation when only the URL fits in the message', () => {
-    const url = new URL(continuation.href.padEnd(1966, 'a'));
+    const url = new URL(continuation.href.padEnd(1970, 'a'));
     expect(discordAskAnswer('', url, true)).toEqual({ content: '<' + url.href + '>' });
 
     expect(discordAskAnswer('Done', url, true)).toEqual({ content: 'Done\n\n<' + url.href + '>' });
@@ -89,7 +89,7 @@ describe('Discord answer projection', () => {
     expect(discordAskAnswer(text, continuation, false, bytes).attachment).toBe(text);
     const over = discordAskAnswer(text, continuation, false, bytes - 1);
     expect(over.attachment).toBeUndefined();
-    expect(over.content).toContain('Read full answer in LibreChat: <' + continuation.href + '>');
+    expect(over.content).toContain('Read full answer in Verso: <' + continuation.href + '>');
     expect(over.content.length).toBeLessThanOrEqual(2000);
   });
   it('splits a long answer into a bounded preview and a complete attachment including at the cutoff', () => {
@@ -98,7 +98,7 @@ describe('Discord answer projection', () => {
     expect(result.attachment).toBe(answer);
     expect(result.content.length).toBeLessThanOrEqual(2000);
     expect(result.content).toContain(
-      'Open the conversation in LibreChat: <' + continuation.href + '>',
+      'Open the conversation in Verso: <' + continuation.href + '>',
     );
     expect(result.content).not.toContain('�');
   });
