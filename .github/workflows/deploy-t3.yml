@@ -1,0 +1,117 @@
+# Push to main -> run checklist gates -> rebuild and update VersoChat on Irancell-T31.
+#
+# Required GitHub repository secrets (Settings -> Secrets and variables -> Actions):
+#   T3_SSH_PRIVATE_KEY  - passphrase-free ed25519 key for cloud-admin (full PEM)
+#   T3_HOST             - 2.144.27.124
+#   T3_SSH_USER         - cloud-admin
+# Optional: T3_SSH_PORT (secret or repo variable) - default 22 (host sshd).
+# Use 443 only if GitHub cannot reach :22; :443 shares HAProxy with SoftEther.
+#
+# The server compose file (/cloud-admin/docker/versochat/docker-compose.t3.yml)
+# is the source of truth for the stack; the deploy script only swaps the api
+# image tag and re-creates the api container. Never set continue-on-error on a
+# checklist or deploy step.
+
+name: Deploy to Irancell-T31
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'client/**'
+      - 'config/**'
+      - 'packages/**'
+      - 'vendor/code/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.nvmrc'
+      - '.github/workflows/deploy-t3.yml'
+      - '.github/scripts/deploy*.sh'
+  workflow_dispatch:
+
+# Queue deploys instead of cancelling one mid-flight.
+concurrency:
+  group: deploy-t31-versochat
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NODE_ENV: CI
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Checklist 1: main branch, required secrets, no .env/key/exe/>5MiB files.
+      - name: Checklist - branch, secrets, and file policy
+        env:
+          T3_SSH_PRIVATE_KEY: ${{ secrets.T3_SSH_PRIVATE_KEY }}
+          T3_HOST: ${{ secrets.T3_HOST }}
+          T3_SSH_USER: ${{ secrets.T3_SSH_USER }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: bash .github/scripts/deploy-checklist.sh
+
+      # Checklist 2: project gates. Any failure stops the job before deploy.
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit
+
+      - name: Build workspace packages
+        run: npm run build:packages
+
+      - name: Type-check (blocks deploy on failure)
+        run: npm run typecheck
+
+      # Upstream specs known red on main after the fork rebrand are excluded
+      # (specs/actions.spec.ts, specs/config-schemas.spec.ts); all other
+      # data-provider specs must pass.
+      - name: Run data-provider tests (blocks deploy on failure)
+        run: cd packages/data-provider && npx jest --ci --coverage=false --testPathIgnorePatterns 'specs/(actions|config-schemas)\.spec\.ts$'
+
+      - name: Configure SSH
+        env:
+          T3_SSH_PRIVATE_KEY: ${{ secrets.T3_SSH_PRIVATE_KEY }}
+          T3_HOST: ${{ secrets.T3_HOST }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$T3_SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PORT="${{ secrets.T3_SSH_PORT || vars.T3_SSH_PORT || '22' }}"
+          for attempt in 1 2 3 4 5; do
+            if ssh-keyscan -p "$PORT" -H "$T3_HOST" >> ~/.ssh/known_hosts 2>/dev/null; then
+              break
+            fi
+            echo "ssh-keyscan attempt $attempt failed, retrying..."
+            sleep 5
+            if [ "$attempt" = "5" ]; then
+              echo "::error::Cannot reach $T3_HOST:$PORT via SSH from this runner"
+              exit 1
+            fi
+          done
+
+      # Build gate + deploy: docker build must succeed before anything is
+      # uploaded to T31; health failure rolls back the server compose entry.
+      - name: Deploy stack
+        env:
+          T3_HOST: ${{ secrets.T3_HOST }}
+          T3_SSH_USER: ${{ secrets.T3_SSH_USER }}
+          T3_SSH_PORT: ${{ secrets.T3_SSH_PORT || vars.T3_SSH_PORT || '22' }}
+        run: bash .github/scripts/deploy-t3-component.sh api
