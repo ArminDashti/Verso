@@ -1,4 +1,4 @@
-# Push to main -> run checklist gates -> rebuild and update VersoChat on Irancell-T31.
+# Push to main -> run checklist gates -> rebuild and update Verso on Irancell-T31.
 #
 # Required GitHub repository secrets (Settings -> Secrets and variables -> Actions):
 #   T3_SSH_PRIVATE_KEY  - passphrase-free ed25519 key for cloud-admin (full PEM)
@@ -7,7 +7,7 @@
 # Optional: T3_SSH_PORT (secret or repo variable) - default 22 (host sshd).
 # Use 443 only if GitHub cannot reach :22; :443 shares HAProxy with SoftEther.
 #
-# The server compose file (/cloud-admin/docker/versochat/docker-compose.t3.yml)
+# The server compose file (/cloud-admin/docker/verso/docker-compose.t3.yml)
 # is the source of truth for the stack; the deploy script only swaps the api
 # image tag and re-creates the api container. Never set continue-on-error on a
 # checklist or deploy step.
@@ -30,11 +30,12 @@ on:
       - '.nvmrc'
       - '.github/workflows/deploy-t3.yml'
       - '.github/scripts/deploy*.sh'
+      - 'deploy/t3/**'
   workflow_dispatch:
 
 # Queue deploys instead of cancelling one mid-flight.
 concurrency:
-  group: deploy-t31-versochat
+  group: deploy-t31-verso
   cancel-in-progress: false
 
 permissions:

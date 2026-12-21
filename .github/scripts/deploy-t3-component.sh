@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deploy VersoChat (LibreChat) to Irancell-T31 from GitHub Actions.
-# Uses the SERVER compose file in /cloud-admin/docker/versochat as-is (it
+# Deploy Verso (LibreChat) to Irancell-T31 from GitHub Actions.
+# Uses the SERVER compose file in /cloud-admin/docker/verso as-is (it
 # carries fixed IPs, networks, env pins and restart policy the repo files lack -
 # never overwrite its content, only update the service image tag).
 # Builds on the runner, ships the image tar, tags the running image for
@@ -25,14 +25,14 @@ REMOTE="${T3_SSH_USER}@${T3_HOST}"
 
 case "$COMPONENT" in
   api)
-    DEPLOY_DIR=/cloud-admin/docker/versochat
+    DEPLOY_DIR=/cloud-admin/docker/verso
     COMPOSE_FILE=docker-compose.t3.yml
-    IMAGE=versochat
+    IMAGE=verso
     DOCKERFILE=Dockerfile
     SERVICE=api
-    CONTAINER=versochat
+    CONTAINER=verso
     HEALTH_URL=http://127.0.0.1:3080/health
-    # VersoChat stores data in MongoDB (not SQLite); no local DB file to copy.
+    # Verso stores data in MongoDB (not SQLite); no local DB file to copy.
     DB_PATH=""
     ;;
   *)

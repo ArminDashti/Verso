@@ -8,13 +8,13 @@ removed Open WebUI ("Mentis") deployment.
 
 | Item | Value |
 |---|---|
-| Compose file (server) | `/cloud-admin/docker/versochat/docker-compose.t3.yml` |
-| Services | `versochat` (api, prebuilt `librechat-dev` image), `versochat-mongodb` (`mongo:8.0.20` via ECR public mirror — docker.io returns 403 from t3) |
+| Compose file (server) | `/cloud-admin/docker/verso/docker-compose.t3.yml` |
+| Services | `verso` (api, prebuilt `librechat-dev` image), `verso-mongodb` (`mongo:8.0.20` via ECR public mirror — docker.io returns 403 from t3) |
 | Omitted | RAG (`rag_api`+`pgvector`), Meilisearch (`SEARCH=false`), admin-panel, image build |
-| Public path | Cloudflare → HAProxy `:443` → `versochat:3080` |
-| t3-net address | `172.23.0.111` (aliases `versochat`, `chat`); registered in `t3-boot-stack.sh` |
+| Public path | Cloudflare → HAProxy `:443` → `verso:3080` |
+| t3-net address | `172.23.0.111` (aliases `verso`, `versochat`, `chat`); registered in `t3-boot-stack.sh` |
 | Loopback | `127.0.0.1:3081→3080` for health checks / local admin API |
-| Model endpoint | OpenCode Go, OpenAI-compatible: `https://opencode.ai/inference/go/openai/v1`, default model `deepseek-v4.1-flash` ("DeepSeek V4.1 Flash 1017", chat-completions). Key in server `.env` as `OPENCODE_GO_API_KEY`, referenced from `librechat.yaml` — never commit it. OpenCode Go also requires an `x-opencode-session` header; `librechat.yaml` sends `versochat-{{LIBRECHAT_BODY_CONVERSATIONID}}` (per-conversation, always non-empty). |
+| Model endpoint | OpenCode Go, OpenAI-compatible: `https://opencode.ai/inference/go/openai/v1`, default model `deepseek-v4.1-flash` ("DeepSeek V4.1 Flash 1017", chat-completions). Key in server `.env` as `OPENCODE_GO_API_KEY`, referenced from `librechat.yaml` — never commit it. OpenCode Go also requires an `x-opencode-session` header; `librechat.yaml` sends `verso-{{LIBRECHAT_BODY_CONVERSATIONID}}` (per-conversation, always non-empty). |
 | Data | Bind dirs under the compose dir: `data-node/` (MongoDB), `data/` (app data + `.env.temp`), `uploads/`, `logs/` — all owned by `cloud-admin` |
 | Config | `librechat.yaml` (this dir → server compose dir), `.env` (server-only, `chmod 600`) |
 
@@ -25,14 +25,14 @@ network with no egress; only the api container reaches t3-net/internet.
 ## Deploy / update
 
 ```bash
-# On the server in /cloud-admin/docker/versochat/ (files copied from this repo):
+# On the server in /cloud-admin/docker/verso/ (files copied from this repo):
 docker compose -f docker-compose.t3.yml pull
 docker compose -f docker-compose.t3.yml up -d
 docker compose -f docker-compose.t3.yml logs -f api   # Ctrl-C to stop following
 curl -s http://127.0.0.1:3081/ -o /dev/null -w '%{http_code}\n'   # expect 200
 ```
 
-App-code updates are just an image pull + recreate of `versochat`
+App-code updates are just an image pull + recreate of `verso`
 (app containers are safe to restart; never touch the VPN-path
 containers). Config-only changes: edit `librechat.yaml`/`.env`, then
 `docker compose -f docker-compose.t3.yml up -d api`.
@@ -45,7 +45,7 @@ database; later users get `USER`. Provisioning order on a fresh deploy:
 1. Deploy with `ALLOW_REGISTRATION=true` (loopback/HAProxy not yet public, or do it fast).
 2. Register `admin@chat.local` → ADMIN.
 3. Register `arminonline71@gmail.com` → USER.
-4. Verify roles: `docker exec versochat-mongodb mongosh LibreChat --quiet --eval 'db.users.find({}, {email:1, role:1}).forEach(printjson)'`
+4. Verify roles: `docker exec verso-mongodb mongosh LibreChat --quiet --eval 'db.users.find({}, {email:1, role:1}).forEach(printjson)'`
 5. Set `ALLOW_REGISTRATION=false` in server `.env`, recreate api:
    `docker compose -f docker-compose.t3.yml up -d api`
 
@@ -55,8 +55,10 @@ via MongoDB/`mongosh` if ever needed.
 
 ## HAProxy / TLS
 
-- SNI + Host `chat.xaigrok.ir` → `be_versochat` → `versochat:3080`
-  (pattern copied from the former `be_open_webui`).
+- SNI + Host `chat.xaigrok.ir` → `be_versochat` → `versochat:3080`.
+  The compose keeps the `versochat` t3-net alias so the existing HAProxy
+  backend resolves without a HUP; renaming the backend to `be_verso`
+  (`verso:3080`) is an optional follow-up.
 - Origin cert: self-signed `chat.xaigrok.ir.pem` in the HAProxy certs
   dir (Cloudflare SSL mode *full* accepts it at the origin; browsers
   see the Cloudflare edge cert). It is not in the certbot renew hook.
@@ -66,7 +68,7 @@ via MongoDB/`mongosh` if ever needed.
 
 Backups of HAProxy/boot configs live in
 `/cloud-admin/backups/remove-dogan-openwebui-20261213-170332/` (previous
-removal) and `/cloud-admin/backups/versochat-deploy-<timestamp>/`
+removal) and `/cloud-admin/backups/verso-deploy-<timestamp>/`
 (created before the HAProxy chat route was re-added). To roll back the
 deployment: restore those configs in place, HUP HAProxy, then
 `docker compose -f docker-compose.t3.yml down` (add `-v` only if you

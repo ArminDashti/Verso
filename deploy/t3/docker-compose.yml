@@ -1,5 +1,5 @@
 # Verso (LibreChat) — t3 deployment
-# Server: t3-new (2.144.27.124), deployed at /cloud-admin/docker/versochat/
+# Server: t3-new (2.144.27.124), deployed at /cloud-admin/docker/verso/
 # Public: https://chat.xaigrok.ir via HAProxy (t3-net 172.23.0.111)
 #
 # Lean stack for the 4 vCPU / 3.8 GiB host: api + mongodb only.
@@ -9,11 +9,11 @@
 #
 # Run: docker compose -f docker-compose.t3.yml up -d
 
-name: versochat
+name: verso
 
 services:
   api:
-    container_name: versochat
+    container_name: verso
     image: registry.librechat.ai/librechat-ai/librechat-dev:latest
     restart: unless-stopped
     mem_limit: 1280m
@@ -36,8 +36,8 @@ services:
       - MONGO_URI=mongodb://mongodb:27017/LibreChat
       - SEARCH=false
       - LIBRECHAT_TEMP_CREDENTIALS_PATH=/app/data/.env.temp
-      - NO_PROXY=localhost,127.0.0.1,::1,mongodb,versochat-mongodb
-      - no_proxy=localhost,127.0.0.1,::1,mongodb,versochat-mongodb
+      - NO_PROXY=localhost,127.0.0.1,::1,mongodb,verso-mongodb
+      - no_proxy=localhost,127.0.0.1,::1,mongodb,verso-mongodb
     volumes:
       - ./.env:/app/.env
       - ./librechat.yaml:/app/librechat.yaml:ro
@@ -48,14 +48,16 @@ services:
       mongodb:
         condition: service_healthy
     networks:
-      versochat-net:
+      verso-net:
         aliases: [api]
       t3-net:
         ipv4_address: 172.23.0.111
-        aliases: [versochat, chat]
+        # versochat stays an alias for the existing HAProxy backend
+        # (be_versochat -> versochat:3080), so no HAProxy HUP is needed.
+        aliases: [verso, versochat, chat]
 
   mongodb:
-    container_name: versochat-mongodb
+    container_name: verso-mongodb
     # ECR public mirror of Docker Hub library/mongo: docker.io returns
     # 403 from t3 (verified 2026-12-13), the mirror is the same image.
     image: public.ecr.aws/docker/library/mongo:8.0.20
@@ -72,12 +74,12 @@ services:
       timeout: 5s
       retries: 12
     networks:
-      versochat-net:
+      verso-net:
         aliases: [mongodb]
 
 networks:
-  versochat-net:
-    name: versochat-net
+  verso-net:
+    name: verso-net
     internal: true
   t3-net:
     name: t3-net
