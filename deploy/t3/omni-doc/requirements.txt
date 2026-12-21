@@ -1,0 +1,7 @@
+markitdown[docx,pdf,pptx,xlsx]==0.1.5
+python-docx==1.1.2
+odfpy==1.4.1
+fpdf2==2.8.3
+openpyxl==3.1.5
+pillow==11.1.0
+pymupdf==1.25.5

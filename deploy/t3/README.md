@@ -9,8 +9,9 @@ removed Open WebUI ("Mentis") deployment.
 | Item | Value |
 |---|---|
 | Compose file (server) | `/cloud-admin/docker/verso/docker-compose.t3.yml` |
-| Services | `verso` (api, prebuilt `librechat-dev` image), `verso-mongodb` (`mongo:8.0.20` via ECR public mirror — docker.io returns 403 from t3) |
-| Omitted | RAG (`rag_api`+`pgvector`), Meilisearch (`SEARCH=false`), admin-panel, image build |
+| Services | `verso` (api, prebuilt `librechat-dev` image), `verso-mongodb` (`mongo:8.0.20` via ECR public mirror — docker.io returns 403 from t3), `verso-omni-doc` (document parse/convert/OCR service ported from `ArminDashti/Mentis` `docker/doc-parser`) |
+| Omitted | RAG (`rag_api`+`pgvector`), Meilisearch (`SEARCH=false`), admin-panel, image build for api |
+| Omni-doc | Source under `deploy/t3/omni-doc/` (synced to `/cloud-admin/docker/verso/omni-doc`), image `verso-omni-doc:latest` built on t3, bind data `/cloud-admin/docker/verso/omni-doc-data`, loopback API/UI `127.0.0.1:18095`, reachable on `t3-net` as `http://omni-doc:8095` (LLM provider configured via `/providers`; logs stay in its `logs.db`) |
 | Public path | Cloudflare → HAProxy `:443` → `verso:3080` |
 | t3-net address | `172.23.0.111` (aliases `verso`, `versochat`, `chat`); registered in `t3-boot-stack.sh` |
 | Loopback | `127.0.0.1:3081→3080` for health checks / local admin API |

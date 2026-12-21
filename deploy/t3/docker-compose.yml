@@ -77,6 +77,38 @@ services:
       verso-net:
         aliases: [mongodb]
 
+  omni-doc:
+    container_name: verso-omni-doc
+    # Document parse, convert and OCR service ported from ArminDashti/Mentis
+    # (docker/doc-parser). Source lives in deploy/t3/omni-doc; built on t3
+    # from the repo checkout. Needs t3-net for LLM egress during OCR.
+    image: verso-omni-doc:latest
+    build:
+      context: ./omni-doc
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    mem_limit: 512m
+    # cloud-admin uid:gid on t3-new (bind-mounted data stays owned by cloud-admin)
+    user: "1000:1000"
+    init: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      - DOC_PARSER_DATA=/data
+    volumes:
+      - ./omni-doc-data:/data
+    ports:
+      # Loopback only: WebUI/API for diagnostics and provider setup.
+      - "127.0.0.1:18095:8095"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8095/health', timeout=5).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      t3-net:
+        aliases: [omni-doc]
+
 networks:
   verso-net:
     name: verso-net
