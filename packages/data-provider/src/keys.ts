@@ -97,6 +97,7 @@ export enum QueryKeys {
   roles = 'roles',
   rolesList = 'rolesList',
   adminUsers = 'adminUsers',
+  adminModelAccess = 'adminModelAccess',
   conversationTags = 'conversationTags',
   health = 'health',
   userTerms = 'userTerms',

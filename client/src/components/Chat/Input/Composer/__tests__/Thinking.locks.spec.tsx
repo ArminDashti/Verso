@@ -31,6 +31,11 @@ jest.mock('~/hooks', () => ({
   useLocalize: () => (key: string) => key,
 }));
 
+jest.mock('~/hooks/Endpoint/useSingleModelAccess', () => ({
+  __esModule: true,
+  default: () => false,
+}));
+
 jest.mock('@librechat/chat/react', () => ({
   ...jest.requireActual('@librechat/chat/react'),
   useReducedMotion: () => true,

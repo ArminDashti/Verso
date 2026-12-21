@@ -10,6 +10,7 @@ import { effortRank, leanFor } from '../Effort';
 import Thinking from '../Thinking';
 
 const mockSetValue = jest.fn();
+let mockSingleModel = false;
 let mockPendingOverride: TReasoningOverride | undefined;
 let mockSetting = {
   key: 'reasoning_effort',
@@ -68,6 +69,11 @@ jest.mock('~/data-provider', () => ({
   useGetStartupConfig: () => ({ data: { interface: { parameters: true } } }),
 }));
 
+jest.mock('~/hooks/Endpoint/useSingleModelAccess', () => ({
+  __esModule: true,
+  default: () => mockSingleModel,
+}));
+
 jest.mock('~/Providers', () => ({
   useChatContext: () => ({
     ...jest.requireActual<typeof import('react')>('react').useContext(mockChatContext),
@@ -97,6 +103,7 @@ function renderInComposer({
 describe('Thinking', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSingleModel = false;
     mockPendingOverride = undefined;
     mockSetting = {
       key: 'reasoning_effort',
@@ -116,6 +123,27 @@ describe('Thinking', () => {
 
     expect(disclosure).toBeDisabled();
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+  });
+
+  it('hides the reasoning control when the user has access to only one model', () => {
+    mockSingleModel = true;
+    const { container } = renderInComposer();
+
+    expect(screen.queryByTestId('composer-thinking-button')).not.toBeInTheDocument();
+    expect(container.querySelector('textarea')).toBeInTheDocument();
+  });
+
+  it('hides a numeric reasoning control when the user has access to only one model', () => {
+    mockSingleModel = true;
+    mockSetting = {
+      key: 'thinkingBudget',
+      type: 'number',
+      default: 4096,
+      range: { min: -1, positiveMin: 128, max: 32768, step: 128 },
+    } as SettingDefinition;
+    renderInComposer();
+
+    expect(screen.queryByRole('button', { name: /^Thinking/ })).not.toBeInTheDocument();
   });
 
   it('stages a numeric budget selected from the secondary composer', () => {

@@ -54,6 +54,8 @@ export type MessageActions = {
   regenerateMessage: () => void;
 };
 
+const noSingleModelLabel = (): string | undefined => undefined;
+
 export default function useMessageActions(props: TMessageActions): MessageActions {
   const localize = useLocalize();
   const messagesHost = useMessagesHost();
@@ -61,6 +63,7 @@ export default function useMessageActions(props: TMessageActions): MessageAction
   const user = partsHost.useUser();
   const { usernameDisplay } = partsHost.useUserTextPreferences();
   const { message, currentEditId, setCurrentEditId, searchResults, chatContext } = props;
+  const singleModelLabel = (messagesHost.useSingleModelLabel ?? noSingleModelLabel)() || undefined;
 
   const {
     ask,
@@ -116,15 +119,20 @@ export default function useMessageActions(props: TMessageActions): MessageAction
 
   const getCanCopy = useCallback(() => canCopy, [canCopy]);
 
+  const messageEndpoint = message?.endpoint ?? conversation?.endpoint;
   const messageLabel = useMemo(() => {
     if (message?.isCreatedByUser === true) {
       return usernameDisplay ? (user?.name ?? '') || user?.username : localize('com_user_message');
     } else if (agent) {
       return agent.name ?? 'Assistant';
+    } else if (isAgentsEndpoint(messageEndpoint)) {
+      return message?.sender;
+    } else if (singleModelLabel != null) {
+      return singleModelLabel;
     } else {
       return message?.sender;
     }
-  }, [message, agent, usernameDisplay, user, localize]);
+  }, [message, agent, messageEndpoint, usernameDisplay, user, localize, singleModelLabel]);
 
   const writeFeedback = messagesHost.useMessageFeedback(
     conversation?.conversationId || '',
@@ -168,13 +176,15 @@ export default function useMessageActions(props: TMessageActions): MessageAction
     enterEdit,
     conversation,
     messageLabel,
-    hasConfiguredSender: isConfiguredSender({
-      sender: message?.sender,
-      endpoint: message?.endpoint ?? conversation?.endpoint,
-      endpointType: conversation?.endpointType,
-      model: message?.model ?? conversation?.model,
-      isCreatedByUser: message?.isCreatedByUser,
-    }),
+    hasConfiguredSender:
+      singleModelLabel != null ||
+      isConfiguredSender({
+        sender: message?.sender,
+        endpoint: message?.endpoint ?? conversation?.endpoint,
+        endpointType: conversation?.endpointType,
+        model: message?.model ?? conversation?.model,
+        isCreatedByUser: message?.isCreatedByUser,
+      }),
     handleFeedback: feedbackEnabled ? handleFeedback : undefined,
     handleContinue,
     copyToClipboard,

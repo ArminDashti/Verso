@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SystemRoles } from 'librechat-data-provider';
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Cpu, Trash2 } from 'lucide-react';
 import {
   AnimatedSearchInput,
   Button,
@@ -26,6 +26,7 @@ import {
   useSetAdminUserRoleMutation,
 } from '~/data-provider';
 import { useAuthContext, useLocalize } from '~/hooks';
+import UserModelsDialog from './UserModelsDialog';
 
 const PAGE_SIZE = 20;
 
@@ -71,7 +72,9 @@ export default function Users() {
   const [search, setSearch] = useState('');
   const [offset, setOffset] = useState(0);
   const [deleting, setDeleting] = useState<RowUser | null>(null);
+  const [managingModels, setManagingModels] = useState<RowUser | null>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
+  const modelsRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -253,18 +256,32 @@ export default function Users() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      {!isSelf && (
+                      <div className="flex items-center justify-end gap-1">
                         <Button
-                          ref={deleteRef}
                           type="button"
                           variant="ghost"
                           size="icon-button-sm"
-                          aria-label={`${localize('com_ui_delete')} ${user.email}`}
-                          onClick={() => setDeleting(user)}
+                          aria-label={`${localize('com_admin_manage_models')} ${user.email}`}
+                          onClick={(event) => {
+                            modelsRef.current = event.currentTarget;
+                            setManagingModels(user);
+                          }}
                         >
-                          <Trash2 className="text-text-destructive size-4" aria-hidden="true" />
+                          <Cpu className="text-text-secondary size-4" aria-hidden="true" />
                         </Button>
-                      )}
+                        {!isSelf && (
+                          <Button
+                            ref={deleteRef}
+                            type="button"
+                            variant="ghost"
+                            size="icon-button-sm"
+                            aria-label={`${localize('com_ui_delete')} ${user.email}`}
+                            onClick={() => setDeleting(user)}
+                          >
+                            <Trash2 className="text-text-destructive size-4" aria-hidden="true" />
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -341,6 +358,15 @@ export default function Users() {
           }}
         />
       </OGDialog>
+
+      {managingModels && (
+        <UserModelsDialog
+          key={managingModels.id}
+          user={managingModels}
+          triggerRef={modelsRef}
+          onClose={() => setManagingModels(null)}
+        />
+      )}
     </div>
   );
 }

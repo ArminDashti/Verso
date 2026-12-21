@@ -4,7 +4,9 @@ import { ThinkingControl } from '@librechat/chat/components';
 import { queuedMessagesByConvoId } from '@librechat/chat/react';
 import { Constants, reasoningSettingKeys } from 'librechat-data-provider';
 import { getBranchReasoning, getAppendParentMessageId } from '@librechat/chat';
+import type { TConversation } from 'librechat-data-provider';
 import { ReasoningControl, useComposerReasoning } from '../Reasoning';
+import useSingleModelAccess from '~/hooks/Endpoint/useSingleModelAccess';
 import { useGetStartupConfig } from '~/data-provider';
 import { useChatContext } from '~/Providers';
 import { getModelSpec } from '~/utils';
@@ -16,8 +18,9 @@ import { getModelSpec } from '~/utils';
  *
  * Model and agent selection deliberately stay in the header; this owns effort
  * only. Renders nothing at all for models that expose no reasoning parameter,
- * and nothing when `interface.parameters` is off (the same gate as the
- * Parameters side panel; model specs default that flag to false).
+ * nothing when `interface.parameters` is off (the same gate as the Parameters
+ * side panel; model specs default that flag to false), and nothing when the
+ * user can access only one model.
  *
  * Split in two so the control's hooks are never behind that early return.
  */
@@ -93,6 +96,33 @@ function Thinking({ index, disabled, hasAddedConversation }: ThinkingProps) {
     return null;
   }
 
+  return (
+    <ReasoningSlot
+      index={index}
+      disabled={disabled}
+      conversation={conversation ?? null}
+      reasoning={reasoning}
+    />
+  );
+}
+
+/** Kept separate so the single-model check only mounts when a reasoning control would render. */
+function ReasoningSlot({
+  index,
+  disabled,
+  conversation,
+  reasoning,
+}: {
+  index: number;
+  disabled: boolean;
+  conversation: TConversation | null;
+  reasoning: NonNullable<ReturnType<typeof useComposerReasoning>>;
+}) {
+  const singleModel = useSingleModelAccess();
+  if (singleModel) {
+    return null;
+  }
+
   if (reasoning.setting.type !== 'enum' || reasoning.setting.options?.length === 0) {
     return (
       <ReasoningControl
@@ -109,7 +139,7 @@ function Thinking({ index, disabled, hasAddedConversation }: ThinkingProps) {
     <ThinkingControl
       index={index}
       setting={reasoning.setting}
-      conversation={conversation ?? null}
+      conversation={conversation}
       value={reasoning.value}
       disabled={disabled}
       onChange={reasoning.setValue}

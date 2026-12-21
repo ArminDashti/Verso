@@ -58,6 +58,11 @@ jest.mock('~/data-provider/Endpoints/queries', () => ({
   useGetStartupConfig: () => ({ data: { interface: { parameters: true } } }),
 }));
 
+jest.mock('~/hooks/Endpoint/useSingleModelAccess', () => ({
+  __esModule: true,
+  default: () => false,
+}));
+
 jest.mock('~/Providers', () => ({
   useChatContext: () => ({
     conversation: { conversationId: 'test-convo', endpoint: 'openAI', model: 'gpt-4o' },

@@ -140,6 +140,47 @@ describe('useMessageActions', () => {
       const { result } = run(prompt, chatContextOf({}), { user, usernameDisplay: false });
       expect(result.current.messageLabel).toBe('You');
     });
+
+    it('shows the product name instead of the model when only one model is accessible', () => {
+      const { result } = run(reply, chatContextOf({}), {
+        messages: { useSingleModelLabel: () => 'Verso' },
+      });
+      expect(result.current.messageLabel).toBe('Verso');
+      expect(result.current.hasConfiguredSender).toBe(true);
+    });
+
+    it('keeps the user label for user messages when only one model is accessible', () => {
+      const { result } = run(prompt, chatContextOf({}), {
+        messages: { useSingleModelLabel: () => 'Verso' },
+      });
+      expect(result.current.messageLabel).toBe('You');
+    });
+
+    it('keeps an agent name when only one model is accessible', () => {
+      const { result } = run(
+        { ...reply, model: 'agent-1' },
+        chatContextOf({ endpoint: EModelEndpoint.agents }),
+        { messages: { useSingleModelLabel: () => 'Verso' } },
+      );
+      expect(result.current.messageLabel).toBe('Research Agent');
+    });
+
+    it('keeps the sender of an agent endpoint reply whose agent is not loaded', () => {
+      const { result } = run(
+        { ...reply, sender: 'Worker', model: 'agent-missing' },
+        chatContextOf({ endpoint: EModelEndpoint.agents }),
+        { messages: { useSingleModelLabel: () => 'Verso' } },
+      );
+      expect(result.current.messageLabel).toBe('Worker');
+    });
+
+    it('keeps the model sender when more than one model is accessible', () => {
+      const { result } = run(reply, chatContextOf({}), {
+        messages: { useSingleModelLabel: () => undefined },
+      });
+      expect(result.current.messageLabel).toBe('Model');
+      expect(result.current.hasConfiguredSender).toBe(false);
+    });
   });
 
   describe('regenerate', () => {

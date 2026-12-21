@@ -40,6 +40,7 @@ import DeleteDialog from '~/components/Chat/Messages/DeleteDialog';
 import MessageAudio from '~/components/Chat/Messages/MessageAudio';
 import MessageUsage from '~/components/Chat/Input/TokenUsage/Turn';
 import { useFileMapContext } from '~/Providers/FileMapContext';
+import { useSingleModelLabel } from './SingleModelContext';
 import { useScreenshot } from '~/hooks/ScreenshotContext';
 import { useAgentsMapContext } from './AgentsMapContext';
 import useClockFormat from '~/hooks/useClockFormat';
@@ -180,6 +181,7 @@ export const appMessagesHost: MessagesHost = {
   useMaximizeChatSpace: () => useRecoilValue(store.maximizeChatSpace),
   useFlatThread: () => FLAT_THREAD,
   useHideSelectedAuthor,
+  useSingleModelLabel,
   useSelectedSender,
   useAgentsMap: useAgentsMapContext,
   renderMessageEditor: (props) => <EditMessage {...props} />,

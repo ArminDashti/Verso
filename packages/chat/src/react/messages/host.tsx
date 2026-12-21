@@ -292,6 +292,12 @@ export interface MessagesHost {
    *  model spec's label, a configured name or the model's own), so a response from an earlier
    *  selection of the same model keeps its author. `undefined` when the app cannot name one. */
   useSelectedSender: (conversation: TConversation | null) => string | undefined;
+  /**
+   * The product name to attribute a reply to when the viewer can access only one model, replacing
+   * the model or provider sender in the header. `undefined` when more than one model is available
+   * or the count is not settled.
+   */
+  useSingleModelLabel?: () => string | undefined;
   /** The agents the viewer can see by id, or `undefined` until they load. */
   useAgentsMap: () => Record<string, Agent | undefined> | undefined;
   /**

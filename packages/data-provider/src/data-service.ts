@@ -2284,6 +2284,34 @@ export function removeAdminRoleMember(
   return request.delete(endpoints.adminRoleMember(roleName, userId));
 }
 
+export function getAdminConfigCatalog(
+  params: adm.AdminModelCatalogParams = {},
+): Promise<adm.AdminConfigCatalogResponse> {
+  return request.get(endpoints.adminConfigCatalog(params));
+}
+
+export function getAdminConfigResolved(
+  principalType: 'role' | 'group' | 'user',
+  principalId: string,
+): Promise<adm.AdminResolvedConfigResponse> {
+  return request.get(endpoints.adminConfigResolved(principalType, principalId));
+}
+
+export function getAdminConfigDocument(
+  principalType: 'role' | 'group' | 'user',
+  principalId: string,
+): Promise<adm.AdminConfigDocumentResponse> {
+  return request.get(endpoints.adminConfigDocument(principalType, principalId));
+}
+
+export function applyAdminConfigChanges(
+  principalType: 'role' | 'group' | 'user',
+  principalId: string,
+  body: adm.AdminConfigChangesRequest,
+): Promise<adm.AdminConfigChangesResponse> {
+  return request.post(endpoints.adminConfigChanges(principalType, principalId), body);
+}
+
 export function updatePromptPermissions(
   variables: m.UpdatePromptPermVars,
 ): Promise<m.UpdatePermResponse> {

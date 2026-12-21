@@ -91,3 +91,95 @@ export const useSetAdminUserRoleMutation = (options?: {
     },
   );
 };
+
+/** `GET /api/admin/config/catalog` — the models a scope (Base by default) serves. */
+export const useAdminModelCatalogQuery = (
+  params: t.AdminModelCatalogParams = {},
+  config?: UseQueryOptions<t.AdminConfigCatalogResponse>,
+): QueryObserverResult<t.AdminConfigCatalogResponse> => {
+  return useQuery<t.AdminConfigCatalogResponse>(
+    [
+      QueryKeys.adminModelAccess,
+      'catalog',
+      params.principalType ?? 'role',
+      params.principalId ?? '__base__',
+    ],
+    () => dataService.getAdminConfigCatalog(params),
+    {
+      retry: false,
+      refetchOnWindowFocus: false,
+      ...config,
+    },
+  );
+};
+
+/** `GET /api/admin/config/resolved/:principalType/:principalId` — one scope's resolved config. */
+export const useAdminResolvedConfigQuery = (
+  principalType: 'role' | 'group' | 'user',
+  principalId: string,
+  config?: UseQueryOptions<t.AdminResolvedConfigResponse>,
+): QueryObserverResult<t.AdminResolvedConfigResponse> => {
+  return useQuery<t.AdminResolvedConfigResponse>(
+    [QueryKeys.adminModelAccess, 'resolved', principalType, principalId],
+    () => dataService.getAdminConfigResolved(principalType, principalId),
+    {
+      retry: false,
+      refetchOnWindowFocus: false,
+      ...config,
+    },
+  );
+};
+
+/** A user's own config profile; a 404 means they have no profile yet, not an error. */
+export const useAdminUserConfigQuery = (
+  userId: string,
+  config?: UseQueryOptions<t.AdminConfigDocumentResponse>,
+): QueryObserverResult<t.AdminConfigDocumentResponse> => {
+  return useQuery<t.AdminConfigDocumentResponse>(
+    [QueryKeys.adminModelAccess, 'document', 'user', userId],
+    async () => {
+      try {
+        return await dataService.getAdminConfigDocument('user', userId);
+      } catch (error) {
+        const status = (error as { response?: { status?: number } } | null)?.response?.status;
+        if (status === 404) {
+          return { config: null };
+        }
+        throw error;
+      }
+    },
+    {
+      retry: false,
+      refetchOnWindowFocus: false,
+      ...config,
+    },
+  );
+};
+
+export type UpdateAdminUserModelsVars = {
+  userId: string;
+  ops: t.AdminConfigChangeOp[];
+};
+
+/** Applies a user's per-user config changes (their model access) atomically. */
+export const useUpdateAdminUserModelsMutation = (options?: {
+  onSuccess?: () => void;
+  onError?: (error: unknown) => void;
+}): UseMutationResult<t.AdminConfigChangesResponse, unknown, UpdateAdminUserModelsVars> => {
+  const queryClient = useQueryClient();
+  return useMutation(
+    ({ userId, ops }: UpdateAdminUserModelsVars) =>
+      dataService.applyAdminConfigChanges('user', userId, { ops }),
+    {
+      onSuccess: () => {
+        void queryClient.invalidateQueries([QueryKeys.adminModelAccess]);
+        void queryClient.invalidateQueries([QueryKeys.adminUsers]);
+        void queryClient.invalidateQueries([QueryKeys.startupConfig]);
+        options?.onSuccess?.();
+      },
+      onError: (error) => {
+        options?.onError?.(error);
+      },
+    },
+  );
+};

@@ -1,4 +1,8 @@
-import type { AdminUserListParams, AdminUserSearchParams } from './types/admin';
+import type {
+  AdminUserListParams,
+  AdminUserSearchParams,
+  AdminModelCatalogParams,
+} from './types/admin';
 import type { StartupConfigContext } from './config';
 import type { DeadLetterParams } from './types/dead';
 import type * as t from './types';
@@ -787,6 +791,14 @@ export const adminRoleMembers = (roleName: string) =>
   `${adminRoles()}/${encodeURIComponent(roleName)}/members`;
 export const adminRoleMember = (roleName: string, userId: string) =>
   `${adminRoleMembers(roleName)}/${encodeURIComponent(userId)}`;
+export const adminConfigCatalog = (params: AdminModelCatalogParams = {}) =>
+  `${BASE_URL}/api/admin/config/catalog${buildQuery(params)}`;
+export const adminConfigResolved = (principalType: string, principalId: string) =>
+  `${BASE_URL}/api/admin/config/resolved/${encodeURIComponent(principalType)}/${encodeURIComponent(principalId)}`;
+export const adminConfigDocument = (principalType: string, principalId: string) =>
+  `${BASE_URL}/api/admin/config/${encodeURIComponent(principalType)}/${encodeURIComponent(principalId)}`;
+export const adminConfigChanges = (principalType: string, principalId: string) =>
+  `${adminConfigDocument(principalType, principalId)}/changes`;
 export const updateSkillPermissions = (roleName: string) => `${getRole(roleName)}/skills`;
 
 /* Conversation Tags */
