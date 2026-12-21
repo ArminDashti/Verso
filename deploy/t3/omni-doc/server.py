@@ -106,30 +106,18 @@ class Handler(BaseHTTPRequestHandler):
         self._json(200, {"ok": True})
 
     def _parse(self):
-        import tempfile
-
-        from markitdown import MarkItDown
-
         fields = self._form()
         upload = fields.get("file")
         if not upload:
             self._json(400, {"error": "missing file"})
             return
         filename, payload = upload
-        suffix = os.path.splitext(filename)[1] or ""
-        path = None
         try:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as handle:
-                handle.write(payload)
-                path = handle.name
-            text = (MarkItDown().convert(path).text_content or "").strip()
-        except Exception as error:
+            text = convert.parse_text(filename, payload)
+        except HttpError as error:
             _log("warn", f"Parse failed for {filename}: {error}")
-            self._json(422, {"error": str(error)})
+            self._json(error.status, {"error": str(error)})
             return
-        finally:
-            if path and os.path.exists(path):
-                os.unlink(path)
         media = convert.MEDIA.get(convert.extension_of(filename), "application/octet-stream")
         _log("info", f"Parsed {filename} ({len(text)} characters)")
         self._json(200, {"filename": filename, "mediaType": media, "text": text})

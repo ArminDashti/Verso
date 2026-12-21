@@ -12,6 +12,8 @@ from convert import HttpError
 
 
 class ConvertTests(unittest.TestCase):
+    DOCUMENT_FORMATS = ("docx", "doc", "pdf", "odt", "rtf", "txt", "md")
+
     def test_txt_to_md_and_json_without_llm(self):
         body, media, name = convert.convert_bytes("note.txt", b"hello", "md")
         self.assertEqual(body, b"hello")
@@ -20,6 +22,45 @@ class ConvertTests(unittest.TestCase):
         body, _media, name = convert.convert_bytes("note.txt", b"hello", "json")
         self.assertEqual(body, b'{\n  "text": "hello"\n}')
         self.assertEqual(name, "note.json")
+
+    def test_document_formats_supported_for_import_and_export(self):
+        sample = b"Hello world\nSecond line"
+        exported = {}
+        for target in self.DOCUMENT_FORMATS:
+            body, media, name = convert.convert_bytes("sample.txt", sample, target)
+            self.assertEqual(media, convert.MEDIA[target])
+            self.assertEqual(name, f"sample.{target}")
+            self.assertTrue(body)
+            exported[target] = body
+            words = " ".join(convert.parse_text(f"sample.{target}", body).split())
+            self.assertEqual(words, "Hello world Second line", target)
+
+    def test_document_formats_convert_between_each_other(self):
+        sample = b"Hello world\nSecond line"
+        bodies = {
+            fmt: convert.convert_bytes("sample.txt", sample, fmt)[0]
+            for fmt in self.DOCUMENT_FORMATS
+        }
+        for source in self.DOCUMENT_FORMATS:
+            for target in self.DOCUMENT_FORMATS:
+                body, media, name = convert.convert_bytes(f"sample.{source}", bodies[source], target)
+                self.assertTrue(body, (source, target))
+                self.assertEqual(media, convert.MEDIA[target], (source, target))
+                self.assertEqual(name, f"sample.{target}", (source, target))
+
+    def test_unicode_round_trips_through_editable_formats(self):
+        text = "سلام دنیا\n你好世界\nemoji 😀"
+        for target in ("docx", "doc", "odt", "rtf", "txt", "md"):
+            body, _media, _name = convert.convert_bytes("sample.txt", text.encode(), target)
+            parsed = convert.parse_text(f"sample.{target}", body)
+            self.assertIn("سلام دنیا", parsed, target)
+            self.assertIn("你好世界", parsed, target)
+
+    def test_invalid_office_documents_are_rejected_cleanly(self):
+        for source in ("doc", "odt", "rtf", "pdf"):
+            with self.assertRaises(HttpError) as error:
+                convert.parse_text(f"broken.{source}", b"not a document")
+            self.assertEqual(error.exception.status, 422)
 
     def test_skill_or_image_without_provider_is_503(self):
         data = store.load()

@@ -18,3 +18,9 @@ Endpoints on `http://omni-doc:8095` (loopback `127.0.0.1:18095`):
 - `POST /parse`, `POST /convert` (multipart `file`, optional `target`, `skill`)
 - `POST/PUT/DELETE /skills...`, `POST/PUT/DELETE /providers...`, `PUT /settings`
 - `GET /` — Omni Doc WebUI
+
+Document formats work in both directions (`.docx`, `.doc`, `.pdf`, `.odt`,
+`.rtf`, `.txt`, `.md`): `POST /parse` extracts text, and `POST /convert`
+accepts any of them as input and writes any of them as output. Legacy `.doc`
+uses pure-Python `msdoc2docx` for reading and a minimal Word 97 writer for
+export, so the image needs no LibreOffice.

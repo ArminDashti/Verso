@@ -6,20 +6,23 @@ import hashlib
 import io
 import json
 import os
+import struct
 from urllib.parse import urlparse
 
 import store
 
-INPUTS = {"docx", "xlsx", "pdf", "csv", "txt", "md", "odt", "ods", "json", "xml", "jpg", "png"}
-OUTPUTS = {"docx", "xlsx", "pdf", "csv", "txt", "md", "odt", "ods", "json"}
+INPUTS = {"docx", "doc", "pdf", "odt", "rtf", "txt", "md", "xlsx", "csv", "ods", "json", "xml", "jpg", "png"}
+OUTPUTS = {"docx", "doc", "pdf", "odt", "rtf", "txt", "md", "xlsx", "csv", "ods", "json"}
 MEDIA = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "doc": "application/msword",
     "pdf": "application/pdf",
+    "odt": "application/vnd.oasis.opendocument.text",
+    "rtf": "application/rtf",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "csv": "text/csv",
     "txt": "text/plain",
     "md": "text/markdown",
-    "odt": "application/vnd.oasis.opendocument.text",
     "ods": "application/vnd.oasis.opendocument.spreadsheet",
     "json": "application/json",
     "xml": "application/xml",
@@ -76,6 +79,26 @@ def convert_bytes(filename, payload, target, skill_id=""):
     return body, MEDIA[target], f"{stem}.{target}"
 
 
+def parse_text(filename, payload):
+    """Extract plain text from an uploaded document without calling an LLM."""
+    source = extension_of(filename)
+    if source not in INPUTS:
+        raise HttpError(400, "unsupported input type")
+    if not payload:
+        raise HttpError(400, "missing file")
+    if source in {"txt", "md"}:
+        return _decode(payload)
+    if source == "pdf":
+        return _pdf_text(payload)
+    if source == "doc":
+        return _doc_text(payload)
+    if source == "odt":
+        return _odt_text(payload)
+    if source == "rtf":
+        return _rtf_text(payload)
+    return _markitdown(payload, source)
+
+
 def _skill(data, skill_id):
     for item in data["skills"]:
         if item["id"] == skill_id:
@@ -102,11 +125,124 @@ def _extract(source, payload, data):
     if source == "ods":
         rows = _read_ods(payload)
         return _rows_to_text(rows), rows, None
+    if source == "pdf":
+        return _pdf_text(payload), None, None
+    if source == "doc":
+        return _doc_text(payload), None, None
+    if source == "odt":
+        return _odt_text(payload), None, None
+    if source == "rtf":
+        return _rtf_text(payload), None, None
     return _markitdown(payload, source), None, None
 
 
 def _decode(payload):
+    if payload.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return payload.decode("utf-16", errors="replace")
     return payload.decode("utf-8-sig", errors="replace")
+
+
+def _doc_text(payload):
+    import tempfile
+
+    from doc2docx import convert as doc2docx_convert
+    from markitdown import MarkItDown
+
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, "input.doc")
+            target = os.path.join(folder, "output.docx")
+            with open(source, "wb") as handle:
+                handle.write(payload)
+            doc2docx_convert(source, target)
+            return (MarkItDown().convert(target).text_content or "").strip()
+    except Exception as error:
+        raise HttpError(422, f"invalid doc: {error}") from error
+
+
+def _odt_text(payload):
+    import zipfile
+    from xml.etree import ElementTree
+
+    text_ns = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+    table_ns = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
+    office_ns = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
+
+    def inline(node):
+        parts = []
+        if node.text:
+            parts.append(node.text)
+        for child in node:
+            tag = child.tag
+            if tag == text_ns + "s":
+                parts.append(" " * int(child.get(text_ns + "c") or "1"))
+            elif tag == text_ns + "tab":
+                parts.append("\t")
+            elif tag == text_ns + "line-break":
+                parts.append("\n")
+            else:
+                parts.append(inline(child))
+            if child.tail:
+                parts.append(child.tail)
+        return "".join(parts)
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            content = archive.read("content.xml")
+        root = ElementTree.fromstring(content)
+    except Exception as error:
+        raise HttpError(422, f"invalid odt: {error}") from error
+
+    body = root.find(f".//{office_ns}text")
+    if body is None:
+        return ""
+    blocks = []
+
+    def walk(node):
+        for child in node:
+            tag = child.tag
+            if tag in {text_ns + "p", text_ns + "h"}:
+                blocks.append(inline(child))
+            elif tag == table_ns + "table":
+                for row in child.iter(table_ns + "table-row"):
+                    cells = []
+                    for cell in row:
+                        if cell.tag in {table_ns + "table-cell", table_ns + "covered-table-cell"}:
+                            cells.append(" ".join(inline(p) for p in cell.iter(text_ns + "p")).strip())
+                    blocks.append("\t".join(cells))
+            else:
+                walk(child)
+
+    walk(body)
+    return "\n\n".join(block for block in blocks if block != "").strip()
+
+
+def _rtf_text(payload):
+    from striprtf.striprtf import rtf_to_text
+
+    raw = payload.decode("latin-1")
+    if not raw.lstrip().startswith("{\\rtf"):
+        raise HttpError(422, "invalid rtf")
+    try:
+        text = rtf_to_text(raw, errors="ignore").strip()
+        return text.encode("utf-16", "surrogatepass").decode("utf-16")
+    except Exception as error:
+        raise HttpError(422, f"invalid rtf: {error}") from error
+
+
+def _pdf_text(payload):
+    import fitz
+
+    try:
+        document = fitz.open(stream=payload, filetype="pdf")
+    except Exception as error:
+        raise HttpError(422, f"invalid pdf: {error}") from error
+    try:
+        return "\n".join(page.get_text() for page in document).strip()
+    except Exception as error:
+        raise HttpError(422, f"invalid pdf: {error}") from error
+    finally:
+        document.close()
 
 
 def _parse_json(text):
@@ -271,8 +407,12 @@ def _write(target, text, rows, raw_json, passthrough):
         return _write_ods(rows if rows is not None else [[text or ""]])
     if target == "docx":
         return _write_docx(text or "")
+    if target == "doc":
+        return _write_doc(text or "")
     if target == "odt":
         return _write_odt(text or "")
+    if target == "rtf":
+        return _write_rtf(text or "")
     if target == "pdf":
         return _write_pdf(text or "")
     raise HttpError(400, "unsupported output type")
@@ -356,14 +496,215 @@ def _read_ods(payload):
     return rows
 
 
-def _write_pdf(text):
-    # shortcut: core Helvetica is Latin-1; non-Latin characters are replaced.
-    from fpdf import FPDF
+def _write_rtf(text):
+    def escape(value):
+        parts = []
+        for char in value:
+            code = ord(char)
+            if char in "\\{}":
+                parts.append("\\" + char)
+            elif char == "\t":
+                parts.append("\\tab ")
+            elif code < 32:
+                continue
+            elif 32 <= code < 127:
+                parts.append(char)
+            elif code <= 0xFFFF:
+                signed = code - 0x10000 if code > 0x7FFF else code
+                parts.append(f"\\u{signed}?")
+            else:
+                codepoint = code - 0x10000
+                high = 0xD800 + (codepoint >> 10)
+                low = 0xDC00 + (codepoint & 0x3FF)
+                parts.append(f"\\u{high - 0x10000}?\\u{low - 0x10000}?")
+        return "".join(parts)
 
-    pdf = FPDF()
-    pdf.add_page()
-    pdf.set_font("Helvetica", size=11)
-    safe = text.encode("latin-1", "replace").decode("latin-1")
-    for line in safe.splitlines() or [""]:
-        pdf.multi_cell(0, 6, line)
-    return bytes(pdf.output())
+    lines = text.splitlines() or [""]
+    body = "\\par ".join(escape(line) for line in lines)
+    return (
+        "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1"
+        "{\\fonttbl{\\f0\\fnil\\fcharset0 Arial;}}"
+        "\\pard\\f0\\fs22 " + body + "\\par }"
+    ).encode("ascii")
+
+
+def _write_doc(text):
+    lines = text.splitlines() or [""]
+    body = "\r".join(lines) + "\r"
+    encoded = body.encode("utf-16le")
+    character_count = len(encoded) // 2
+    text_offset = 1024
+    word_data = bytearray(text_offset)
+    word_data.extend(encoded)
+    cb_mac = len(word_data)
+    plc_pcd = struct.pack("<2I", 0, character_count) + struct.pack("<HIH", 0, text_offset, 0)
+    clx = b"\x02" + struct.pack("<I", len(plc_pcd)) + plc_pcd
+    fib = bytearray(1024)
+    struct.pack_into("<H", fib, 0, 0xA5EC)
+    struct.pack_into("<H", fib, 2, 0x00C1)
+    struct.pack_into("<H", fib, 6, 0x0409)
+    struct.pack_into("<H", fib, 10, 0x1000 | 0x0200)
+    struct.pack_into("<H", fib, 12, 0x00BF)
+    position = 32
+    struct.pack_into("<H", fib, position, 14)
+    position += 2 + 14 * 2
+    struct.pack_into("<H", fib, position, 22)
+    position += 2
+    lw = [0] * 22
+    lw[0] = cb_mac
+    lw[3] = character_count
+    struct.pack_into("<22I", fib, position, *lw)
+    position += 22 * 4
+    struct.pack_into("<H", fib, position, 93)
+    position += 2
+    for index in range(93):
+        fc, lcb = (0, len(clx)) if index == 33 else (0, 0)
+        struct.pack_into("<II", fib, position, fc, lcb)
+        position += 8
+    word_data[:1024] = fib
+    return _write_cfb([("WordDocument", bytes(word_data)), ("1Table", clx)])
+
+
+def _write_cfb(streams):
+    """Write a minimal OLE2 compound file with regular-sector streams."""
+    sector_size = 512
+    end_of_chain = 0xFFFFFFFE
+    free_sector = 0xFFFFFFFF
+    fat_sector = 0xFFFFFFFD
+    difat_sector = 0xFFFFFFFC
+    no_stream = 0xFFFFFFFF
+
+    def directory_entry(
+        name, object_type, left=no_stream, right=no_stream, child=no_stream, start=end_of_chain, size=0
+    ):
+        entry = bytearray(128)
+        encoded = (name + "\0").encode("utf-16le") if name else b""
+        entry[:len(encoded)] = encoded
+        struct.pack_into("<H", entry, 64, len(encoded))
+        entry[66] = object_type
+        entry[67] = 1
+        struct.pack_into("<III", entry, 68, left, right, child)
+        struct.pack_into("<I", entry, 116, start)
+        struct.pack_into("<Q", entry, 120, size)
+        return bytes(entry)
+
+    padded = []
+    for name, data in streams:
+        size = max(len(data), 4096)
+        size = (size + sector_size - 1) // sector_size * sector_size
+        padded.append((name, data.ljust(size, b"\0")))
+    counts = [(len(data) + sector_size - 1) // sector_size for _, data in padded]
+    directory_sectors = ((1 + len(padded)) * 128 + sector_size - 1) // sector_size
+    data_sectors = sum(counts) + directory_sectors
+    fat_count, difat_count = 1, 0
+    while True:
+        total = data_sectors + fat_count + difat_count
+        needed_fat = (total + 127) // 128
+        needed_difat = (max(0, needed_fat - 109) + 126) // 127
+        if needed_fat == fat_count and needed_difat == difat_count:
+            break
+        fat_count, difat_count = needed_fat, needed_difat
+    next_sector = 0
+    starts = []
+    for count in counts:
+        starts.append(next_sector)
+        next_sector += count
+    directory_start = next_sector
+    next_sector += directory_sectors
+    fat_ids = list(range(next_sector, next_sector + fat_count))
+    next_sector += fat_count
+    difat_ids = list(range(next_sector, next_sector + difat_count))
+    next_sector += difat_count
+    fat = [free_sector] * (fat_count * 128)
+
+    def chain(start, count):
+        for index in range(count):
+            sector = start + index
+            fat[sector] = sector + 1 if index + 1 < count else end_of_chain
+
+    for start, count in zip(starts, counts):
+        chain(start, count)
+    chain(directory_start, directory_sectors)
+    for sector in fat_ids:
+        fat[sector] = fat_sector
+    for sector in difat_ids:
+        fat[sector] = difat_sector
+    sectors = [bytearray(sector_size) for _ in range(next_sector)]
+    for (_name, data), start, count in zip(padded, starts, counts):
+        for index in range(count):
+            sectors[start + index][:] = data[index * sector_size:(index + 1) * sector_size]
+    ordered = sorted(
+        enumerate(padded),
+        key=lambda pair: (len(pair[1][0].encode("utf-16le")) // 2, pair[1][0].upper()),
+    )
+    entries = [directory_entry("Root Entry", 5, child=1)]
+    for position, (original_index, (name, data)) in enumerate(ordered):
+        entries.append(
+            directory_entry(
+                name,
+                2,
+                right=position + 2 if position + 1 < len(ordered) else no_stream,
+                start=starts[original_index],
+                size=len(data),
+            )
+        )
+    directory = b"".join(entries).ljust(directory_sectors * sector_size, b"\0")
+    for index in range(directory_sectors):
+        sectors[directory_start + index][:] = directory[index * sector_size:(index + 1) * sector_size]
+    fat_bytes = b"".join(struct.pack("<I", value) for value in fat)
+    for index, sector in enumerate(fat_ids):
+        sectors[sector][:] = fat_bytes[index * sector_size:(index + 1) * sector_size]
+    for index, sector in enumerate(difat_ids):
+        values = list(fat_ids[109 + index * 127:109 + (index + 1) * 127])
+        values += [free_sector] * (127 - len(values))
+        values.append(difat_ids[index + 1] if index + 1 < len(difat_ids) else end_of_chain)
+        sectors[sector][:] = struct.pack("<128I", *values)
+    header = bytearray(sector_size)
+    header[:8] = bytes.fromhex("D0CF11E0A1B11AE1")
+    struct.pack_into("<HHHHH", header, 24, 0x003E, 3, 0xFFFE, 9, 6)
+    struct.pack_into(
+        "<IIIIIIIII",
+        header,
+        40,
+        0,
+        fat_count,
+        directory_start,
+        0,
+        0x1000,
+        end_of_chain,
+        0,
+        difat_ids[0] if difat_ids else end_of_chain,
+        difat_count,
+    )
+    difat_header = list(fat_ids[:109]) + [free_sector] * (109 - len(fat_ids[:109]))
+    struct.pack_into("<109I", header, 76, *difat_header)
+    return bytes(header) + b"".join(bytes(sector) for sector in sectors)
+
+
+def _write_pdf(text):
+    import html
+
+    import fitz
+
+    lines = text.splitlines() or [""]
+    body = (
+        '<div style="font-family: sans-serif; font-size: 11pt; line-height: 1.45;">'
+        + "<br>".join(f'<span style="white-space: pre-wrap;">{html.escape(line)}</span>' for line in lines)
+        + "</div>"
+    )
+    buffer = io.BytesIO()
+    writer = fitz.DocumentWriter(buffer)
+    story = fitz.Story(html=body)
+    page_size = fitz.paper_rect("a4")
+    frame = page_size + (50, 50, -50, -50)
+    pages = 0
+    while True:
+        device = writer.begin_page(page_size)
+        more, _ = story.place(frame)
+        story.draw(device)
+        writer.end_page()
+        pages += 1
+        if not more or pages >= 5000:
+            break
+    writer.close()
+    return buffer.getvalue()
