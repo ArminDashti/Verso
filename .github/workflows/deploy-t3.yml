@@ -30,7 +30,9 @@ on:
       - '.nvmrc'
       - '.github/workflows/deploy-t3.yml'
       - '.github/scripts/deploy*.sh'
-      - 'deploy/t3/**'
+      - 'deploy/t3/docker-compose.yml'
+      - 'deploy/t3/librechat.yaml'
+      - 'deploy/t3/.env.example'
   workflow_dispatch:
 
 # Queue deploys instead of cancelling one mid-flight.
