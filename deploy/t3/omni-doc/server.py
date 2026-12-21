@@ -146,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body, media, out_name = convert.convert_bytes(filename, payload, target, skill)
         except HttpError as error:
-            _log("warn", f"Convert failed for {filename}: {error.message}")
+            _log("warn", f"Convert failed for {filename}: {error}")
             self._json(error.status, {"error": str(error)})
             return
         _log("info", f"Converted {filename} to {target or 'default'} ({len(payload)} bytes in, {len(body)} bytes out)")
