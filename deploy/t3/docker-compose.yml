@@ -95,6 +95,14 @@ services:
     cap_drop: [ALL]
     environment:
       - DOC_PARSER_DATA=/data
+      # Route outbound LLM/OCR traffic through the UK egress proxy:
+      # opencode-go-proxy (3proxy inside the mullvad-uk / SoftEther UK netns).
+      - HTTP_PROXY=http://mullvad-uk:8779
+      - HTTPS_PROXY=http://mullvad-uk:8779
+      - http_proxy=http://mullvad-uk:8779
+      - https_proxy=http://mullvad-uk:8779
+      - NO_PROXY=localhost,127.0.0.1,::1
+      - no_proxy=localhost,127.0.0.1,::1
     volumes:
       - ./omni-doc-data:/data
     ports:
