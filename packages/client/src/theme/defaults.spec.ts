@@ -124,6 +124,13 @@ describe('the stock color aliases', () => {
   });
 });
 
+describe('native browser scheme', () => {
+  it('declares the dark color scheme in the dark rule so UA autofill stays dark', () => {
+    const darkRule = stylesheet.match(/^\.dark \{([^}]*)\}/m)?.[1] ?? '';
+    expect(darkRule).toMatch(/(?:^|\s)color-scheme:\s*dark;/);
+  });
+});
+
 describe('the stock appearance and brands', () => {
   it('declares every appearance property with the registry default', () => {
     Object.entries(themeAppearanceProperties).forEach(([key, property]) => {

@@ -400,6 +400,9 @@ html {
   --provider-foreground: #ffffff;
 }
 .dark {
+  /* Native controls and the browser's autofill highlight follow the used color scheme; without
+     this, autofilled fields fall back to the light scheme's pale blue in dark themes. */
+  color-scheme: dark;
   --brand-purple: 171 104 255;
   --avatar-fill: 121 137 255;
   --avatar-text: 255 255 255;
