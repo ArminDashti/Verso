@@ -9,9 +9,9 @@ removed Open WebUI ("Mentis") deployment.
 | Item | Value |
 |---|---|
 | Compose file (server) | `/cloud-admin/docker/verso/docker-compose.t3.yml` |
-| Services | `verso` (api, prebuilt `librechat-dev` image), `verso-mongodb` (`mongo:8.0.20` via ECR public mirror — docker.io returns 403 from t3), `verso-omni-doc` (document parse/convert/OCR service ported from `ArminDashti/Mentis` `docker/doc-parser`) |
+| Services | `verso` (api, prebuilt `librechat-dev` image), `verso-mongodb` (`mongo:8.0.20` via ECR public mirror — docker.io returns 403 from t3) |
 | Omitted | RAG (`rag_api`+`pgvector`), Meilisearch (`SEARCH=false`), admin-panel, image build for api |
-| Omni-doc | Source under `deploy/t3/omni-doc/` (synced to `/cloud-admin/docker/verso/omni-doc`), image `verso-omni-doc:latest` built on t3, bind data `/cloud-admin/docker/verso/omni-doc-data`, loopback API/UI `127.0.0.1:18095`, reachable on `t3-net` as `http://omni-doc:8095`. Outbound LLM/OCR traffic uses `HTTP(S)_PROXY=http://mullvad-uk:8779` (`opencode-go-proxy` in the mullvad-uk / SoftEther UK netns). LLM provider configured via `/providers`; logs stay in its `logs.db` |
+| OmniDoc | Document parsing/conversion moved to the standalone API-only repo `ArminDashti/OmniDoc` (deployed under `/cloud-admin/docker/omnidoc`, reachable on `t3-net` at `http://omnidoc-api:8095`) |
 | Public path | Cloudflare → HAProxy `:443` → `verso:3080` |
 | t3-net address | `172.23.0.111` (aliases `verso`, `versochat`, `chat`); registered in `t3-boot-stack.sh` |
 | Loopback | `127.0.0.1:3081→3080` for health checks / local admin API |
