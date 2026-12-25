@@ -2,11 +2,11 @@ name: Sync README Translations
 
 on:
   push:
-    branches: [dev]
+    branches: [main]
     paths:
       - 'README.md'
   pull_request:
-    branches: [dev]
+    branches: [main]
     paths:
       - 'scripts/readme/**'
       - '.github/workflows/readme-translate.yml'
@@ -63,7 +63,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v5
         with:
-          ref: dev
+          ref: main
           persist-credentials: false
 
       - name: Set Up Node.js
@@ -95,7 +95,7 @@ jobs:
             README.*.md
             .github/readme-i18n.json
           commit-message: 'i18n: Sync README Translations'
-          base: dev
+          base: main
           branch: i18n/readme-translations
           title: '🌐 i18n: Sync README Translations'
           body-path: ${{ runner.temp }}/readme-pr.md
